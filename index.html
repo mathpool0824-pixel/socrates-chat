@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>소크라테스 튜터 | 스스로 답을 찾는 AI</title>
+
+  <!-- Pretendard 폰트 (깔끔한 한글 가독성) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- KaTeX (수학·과학 수식 자동 렌더링) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #F7F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F3F7;
+      --bg-hover: #E9EDF5;
+      --border-light: #E5E7EB;
+      --border-strong: #D1D5DB;
+
+      --text-primary: #111827;
+      --text-secondary: #4B5563;
+      --text-muted: #6B7280;
+
+      --accent: #3B5BDB;
+      --accent-hover: #2F4BC2;
+      --accent-soft: #EEF2FF;
+      --accent-border: #C7D2FE;
+
+      --stage-1: #3B82F6;
+      --stage-2: #8B5CF6;
+      --stage-3: #F59E0B;
+      --stage-4: #10B981;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --shadow-md: 0 6px 20px rgba(17, 24, 39, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 전체 앱 컨테이너 */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 1320px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.05);
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3B5BDB 0%, #5C7CFA 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(59, 91, 219, 0.25);
+    }
+
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .preview-pill {
+      display: none;
+      font-size: 11px;
+      font-weight: 600;
+      color: #B45309;
+      background: #FEF3C7;
+      border: 1px solid #FDE68A;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .brand-text p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .select-chip {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 7px 28px 7px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+    }
+
+    .select-chip:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .select-chip:focus {
+      outline: none;
+      border-color: var(--accent-border);
+      background-color: #fff;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .mobile-board-btn {
+      display: none;
+      position: relative;
+    }
+
+    .board-badge {
+      display: none;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 메인 2단 작업 영역 */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 좌측 대화 영역 */
+    .chat-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg-surface);
+    }
+
+    .messages-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      scroll-behavior: smooth;
+    }
+
+    .messages-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 초기 환영 화면 */
+    .welcome-view {
+      max-width: 640px;
+      margin: 28px auto 12px;
+      text-align: center;
+    }
+
+    .welcome-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .welcome-view h2 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.35;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .welcome-view p {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 26px;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+    }
+
+    .starter-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .starter-card:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .starter-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .starter-card span.starter-q {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    /* 메시지 말풍선 */
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      animation: fadeUp 0.22s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      border: 1px solid var(--accent-border);
+    }
+
+    .msg-content-wrap {
+      max-width: 84%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg-row.user .msg-content-wrap {
+      align-items: flex-end;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stage-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .stage-pill.s1 { background: #EFF6FF; color: #1D4ED8; }
+    .stage-pill.s2 { background: #F5F3FF; color: #6D28D9; }
+    .stage-pill.s3 { background: #FFFBEB; color: #B45309; }
+    .stage-pill.s4 { background: #ECFDF5; color: #047857; }
+
+    .bubble {
+      padding: 13px 17px;
+      border-radius: var(--radius-md);
+      font-size: 14.5px;
+      line-height: 1.68;
+      word-break: break-word;
+    }
+
+    .msg-row.user .bubble {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 2px 8px rgba(59, 91, 219, 0.18);
+    }
+
+    .msg-row.bot .bubble {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+      border-top-left-radius: 4px;
+    }
+
+    .bubble p + p {
+      margin-top: 10px;
+    }
+
+    .bubble ul, .bubble ol {
+      margin: 8px 0 8px 20px;
+    }
+
+    .bubble li + li {
+      margin-top: 4px;
+    }
+
+    .bubble code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      background: rgba(17, 24, 39, 0.06);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .bubble strong {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .msg-row.user .bubble strong {
+      color: #fff;
+    }
+
+    /* 추천 후속 질문 칩 */
+    .followup-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 4px;
+    }
+
+    .followup-chip {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--accent);
+      background: #fff;
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .followup-chip:hover {
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    /* 로딩 애니메이션 */
+    .typing-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      border-top-left-radius: 4px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.35;
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes pulseDot {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.85); }
+      40% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* 하단 입력 영역 */
+    .composer-wrap {
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-surface);
+      padding: 12px 24px 18px;
+      flex-shrink: 0;
+    }
+
+    .composer-inner {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .quick-actions::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-btn {
+      flex-shrink: 0;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quick-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .quick-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg-page);
+      border: 1.5px solid var(--border-light);
+      border-radius: 16px;
+      padding: 10px 12px 10px 16px;
+      transition: all 0.15s ease;
+    }
+
+    .input-box:focus-within {
+      background: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.1);
+    }
+
+    #userInput {
+      flex: 1;
+      border: none;
+      background: transparent;
+      resize: none;
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      max-height: 140px;
+      min-height: 24px;
+      outline: none;
+    }
+
+    #userInput::placeholder {
+      color: #9CA3AF;
+    }
+
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .send-btn:disabled {
+      background: #CBD5E1;
+      cursor: not-allowed;
+    }
+
+    .composer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      padding: 0 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* 우측 사고 확장 보드 */
+    .board-panel {
+      width: 340px;
+      border-left: 1px solid var(--border-light);
+      background: #FAFBFD;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .board-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .board-header h2 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .board-close-btn {
+      display: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .board-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 4단계 사고 진행도 */
+    .stepper-card {
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 4px;
+      border-radius: 10px;
+      background: var(--bg-page);
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #E5E7EB;
+      color: #6B7280;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .step-item.done {
+      background: #F3F6FF;
+    }
+
+    .step-item.done .step-num {
+      background: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .step-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .step-item.active .step-num {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .step-item.active .step-name {
+      color: var(--accent);
+    }
+
+    /* 사고 노트 타임라인 */
+    .insights-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-board {
+      text-align: center;
+      padding: 28px 14px;
+      border: 1.5px dashed var(--border-light);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .insight-card {
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeUp 0.25s ease;
+    }
+
+    .insight-card.s1 { border-left-color: var(--stage-1); }
+    .insight-card.s2 { border-left-color: var(--stage-2); }
+    .insight-card.s3 { border-left-color: var(--stage-3); }
+    .insight-card.s4 { border-left-color: var(--stage-4); }
+
+    .insight-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .insight-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .insight-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .board-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-light);
+      background: #fff;
+    }
+
+    .copy-note-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-note-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+    }
+
+    .copy-note-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 토스트 알림 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1F2937;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 모바일 오버레이 */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 30;
+    }
+
+    /* 반응형 (태블릿·모바일) */
+    @media (max-width: 920px) {
+      .app-header {
+        padding: 12px 14px;
+      }
+
+      .brand-text p {
+        display: none;
+      }
+
+      .select-chip.style-select {
+        display: none;
+      }
+
+      .mobile-board-btn {
+        display: inline-flex;
+      }
+
+      .messages-scroll {
+        padding: 18px 14px;
+      }
+
+      .composer-wrap {
+        padding: 10px 14px 14px;
+      }
+
+      .starter-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .msg-content-wrap {
+        max-width: 92%;
+      }
+
+      .board-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(340px, 88vw);
+        z-index: 40;
+        transform: translateX(100%);
+        transition: transform 0.24s ease;
+        box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12);
+      }
+
+      .board-panel.open {
+        transform: translateX(0);
+      }
+
+      .board-close-btn {
+        display: inline-flex;
+      }
+
+      .drawer-backdrop.open {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 헤더 -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.3 3 5.5V17a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.5c1.5-1.2 3-3 3-5.5a6 6 0 0 0-6-6Z"/>
+            <path d="M9.5 21h5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>
+            소크라테스 튜터
+            <span id="previewPill" class="preview-pill">미리보기 모드</span>
+          </h1>
+          <p>정답 대신 질문과 힌트로 사고를 넓혀 주는 AI 튜터</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <select id="topicSelect" class="select-chip" aria-label="학습 주제 선택">
+          <option value="자유 주제">자유 주제</option>
+          <option value="수학·과학">수학·과학</option>
+          <option value="글쓰기·인문">글쓰기·인문</option>
+          <option value="코딩·논리">코딩·논리</option>
+        </select>
+
+        <select id="styleSelect" class="select-chip style-select" aria-label="튜터 스타일 선택">
+          <option value="warm">친절한 안내</option>
+          <option value="deep">깊은 탐구</option>
+        </select>
+
+        <button type="button" id="mobileBoardBtn" class="icon-btn mobile-board-btn" aria-label="사고 보드 열기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+          <span>사고 보드</span>
+          <span id="boardBadge" class="board-badge">0</span>
+        </button>
+
+        <button type="button" id="resetBtn" class="icon-btn" title="새 대화 시작">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>새 대화</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 메인 워크스페이스 -->
+    <main class="workspace">
+      <!-- 좌측 채팅 영역 -->
+      <section class="chat-panel" aria-label="튜터 대화창">
+        <div id="messagesScroll" class="messages-scroll">
+          <div id="messagesInner" class="messages-inner">
+            <!-- 초기 환영 화면 -->
+            <div id="welcomeView" class="welcome-view">
+              <div class="welcome-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span>스스로 생각하는 힘 기르기</span>
+              </div>
+              <h2>무엇이 궁금하신가요?<br />답을 찾는 여정을 함께 시작해 봐요.</h2>
+              <p>
+                소크라테스 튜터는 정답을 바로 알려주지 않습니다.<br />
+                대신 꼭 필요한 힌트와 역질문으로 여러분 스스로 해답에 도달하도록 안내합니다.
+              </p>
+
+              <div class="starter-grid">
+                <button type="button" class="starter-card" data-topic="수학·과학" data-q="이차방정식의 근의 공식은 왜 그렇게 복잡하게 생겼을까?">
+                  <span class="starter-tag">수학·과학</span>
+                  <span class="starter-q">이차방정식의 근의 공식은 왜 그렇게 복잡하게 생겼을까?</span>
+                </button>
+                <button type="button" class="starter-card" data-topic="글쓰기·인문" data-q="인공지능이 만든 그림도 진짜 예술이라고 볼 수 있을까?">
+                  <span class="starter-tag">글쓰기·인문</span>
+                  <span class="starter-q">인공지능이 만든 그림도 진짜 예술이라고 볼 수 있을까?</span>
+                </button>
+                <button type="button" class="starter-card" data-topic="코딩·논리" data-q="프로그래밍에서 반복문 대신 재귀함수를 언제 쓰는지 헷갈려요.">
+                  <span class="starter-tag">코딩·논리</span>
+                  <span class="starter-q">프로그래밍에서 반복문 대신 재귀함수를 언제 쓰는지 헷갈려요.</span>
+                </button>
+                <button type="button" class="starter-card" data-topic="자유 주제" data-q="공부한 내용을 오래 기억하려면 어떤 방식이 가장 좋을까?">
+                  <span class="starter-tag">자유 주제</span>
+                  <span class="starter-q">공부한 내용을 오래 기억하려면 어떤 방식이 가장 좋을까?</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 입력 컴포저 -->
+        <div class="composer-wrap">
+          <div class="composer-inner">
+            <div class="quick-actions" aria-label="빠른 학습 도우미">
+              <button type="button" class="quick-btn" data-quick="조금 더 구체적인 작은 힌트를 하나만 더 주실 수 있을까요?">💡 작은 힌트 더 받기</button>
+              <button type="button" class="quick-btn" data-quick="다른 관점이나 쉬운 비유로 질문해 주실 수 있나요?">🔄 다른 관점으로 보기</button>
+              <button type="button" class="quick-btn" data-quick="지금까지 내가 이해하고 정리한 내용을 바탕으로 핵심을 점검해 주세요.">📝 지금까지 생각 정리</button>
+            </div>
+
+            <div class="input-box">
+              <textarea
+                id="userInput"
+                rows="1"
+                maxlength="1000"
+                placeholder="궁금한 개념이나 내 생각을 자유롭게 적어보세요..."
+                aria-label="질문 입력"
+              ></textarea>
+              <button type="button" id="sendBtn" class="send-btn" aria-label="전송" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="composer-footer">
+              <span>Enter로 전송 · Shift + Enter로 줄바꿈</span>
+              <span id="charCounter">0 / 1000</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 모바일 드로어 배경 -->
+      <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+      <!-- 우측 사고 확장 보드 -->
+      <aside id="boardPanel" class="board-panel" aria-label="사고 확장 보드">
+        <div class="board-header">
+          <h2>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B5BDB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+            사고 확장 보드
+          </h2>
+          <button type="button" id="boardCloseBtn" class="board-close-btn" aria-label="사고 보드 닫기">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="board-body">
+          <!-- 4단계 사고 진행도 -->
+          <div class="stepper-card">
+            <div class="section-label">
+              <span>현재 사고 단계</span>
+              <span id="stageStatusText" style="color: var(--accent);">대기 중</span>
+            </div>
+            <div class="steps-grid" id="stepsGrid">
+              <div class="step-item" data-step="1">
+                <div class="step-num">1</div>
+                <div class="step-name">탐색</div>
+              </div>
+              <div class="step-item" data-step="2">
+                <div class="step-num">2</div>
+                <div class="step-name">단서</div>
+              </div>
+              <div class="step-item" data-step="3">
+                <div class="step-num">3</div>
+                <div class="step-name">추론</div>
+              </div>
+              <div class="step-item" data-step="4">
+                <div class="step-num">4</div>
+                <div class="step-name">확장</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 사고 노트 카드 목록 -->
+          <div>
+            <div class="section-label">
+              <span>발견한 생각의 흔적</span>
+              <span id="insightCount">0개</span>
+            </div>
+            <div id="insightsList" class="insights-list">
+              <div class="empty-board">
+                대화를 시작하면 이곳에<br />
+                핵심 단서와 사고의 확장 과정이<br />
+                차곡차곡 정리됩니다.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-footer">
+          <button type="button" id="copyNoteBtn" class="copy-note-btn" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            사고 과정 노트 복사하기
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Google Apps Script 배포 환경 여부 자동 감지
+      const IS_GAS_ENV =
+        typeof google !== 'undefined' &&
+        google.script &&
+        typeof google.script.run !== 'undefined';
+
+      // 개인별 독립 세션 ID 생성 (브라우저별 격리 + iframe 안전 처리)
+      function getOrCreateSessionId() {
+        try {
+          let sid = sessionStorage.getItem('socrates_sid');
+          if (!sid) {
+            sid = 's_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+            sessionStorage.setItem('socrates_sid', sid);
+          }
+          return sid;
+        } catch (e) {
+          return 's_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        }
+      }
+
+      // 상태 관리
+      const state = {
+        sessionId: getOrCreateSessionId(),
+        history: [],        // { role: 'user' | 'model', text: string }
+        insights: [],       // { stage, stageLabel, title, summary }
+        currentStage: 0,
+        isLoading: false
+      };
+
+      // DOM 참조
+      const els = {
+        previewPill: document.getElementById('previewPill'),
+        topicSelect: document.getElementById('topicSelect'),
+        styleSelect: document.getElementById('styleSelect'),
+        resetBtn: document.getElementById('resetBtn'),
+        mobileBoardBtn: document.getElementById('mobileBoardBtn'),
+        boardBadge: document.getElementById('boardBadge'),
+        boardPanel: document.getElementById('boardPanel'),
+        boardCloseBtn: document.getElementById('boardCloseBtn'),
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        messagesScroll: document.getElementById('messagesScroll'),
+        messagesInner: document.getElementById('messagesInner'),
+        welcomeView: document.getElementById('welcomeView'),
+        userInput: document.getElementById('userInput'),
+        sendBtn: document.getElementById('sendBtn'),
+        charCounter: document.getElementById('charCounter'),
+        stepsGrid: document.getElementById('stepsGrid'),
+        stageStatusText: document.getElementById('stageStatusText'),
+        insightsList: document.getElementById('insightsList'),
+        insightCount: document.getElementById('insightCount'),
+        copyNoteBtn: document.getElementById('copyNoteBtn'),
+        toast: document.getElementById('toast'),
+        quickBtns: document.querySelectorAll('.quick-btn'),
+        starterCards: document.querySelectorAll('.starter-card')
+      };
+
+      if (!IS_GAS_ENV) {
+        els.previewPill.style.display = 'inline-block';
+      }
+
+      // 초기화 및 이벤트 바인딩
+      els.userInput.addEventListener('input', handleInputResize);
+      els.userInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      els.sendBtn.addEventListener('click', function () {
+        sendMessage();
+      });
+
+      els.resetBtn.addEventListener('click', resetConversation);
+      els.copyNoteBtn.addEventListener('click', copyThinkingNotes);
+
+      els.mobileBoardBtn.addEventListener('click', function () {
+        toggleDrawer(true);
+      });
+      els.boardCloseBtn.addEventListener('click', function () {
+        toggleDrawer(false);
+      });
+      els.drawerBackdrop.addEventListener('click', function () {
+        toggleDrawer(false);
+      });
+
+      els.starterCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          const topic = card.getAttribute('data-topic');
+          const q = card.getAttribute('data-q');
+          if (topic) els.topicSelect.value = topic;
+          sendMessage(q);
+        });
+      });
+
+      els.quickBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (state.history.length === 0) {
+            showToast('먼저 궁금한 질문을 입력해 대화를 시작해 보세요.');
+            els.userInput.focus();
+            return;
+          }
+          const prompt = btn.getAttribute('data-quick');
+          sendMessage(prompt);
+        });
+      });
+
+      function toggleDrawer(open) {
+        els.boardPanel.classList.toggle('open', open);
+        els.drawerBackdrop.classList.toggle('open', open);
+      }
+
+      function handleInputResize() {
+        const val = els.userInput.value;
+        els.charCounter.textContent = val.length + ' / 1000';
+        els.userInput.style.height = 'auto';
+        els.userInput.style.height = Math.min(els.userInput.scrollHeight, 140) + 'px';
+        els.sendBtn.disabled = state.isLoading || val.trim().length === 0;
+      }
+
+      function setLoading(loading) {
+        state.isLoading = loading;
+        els.sendBtn.disabled = loading || els.userInput.value.trim().length === 0;
+        els.quickBtns.forEach(function (btn) {
+          btn.disabled = loading;
+        });
+      }
+
+      function sendMessage(overrideText) {
+        if (state.isLoading) return;
+        const text = (typeof overrideText === 'string' ? overrideText : els.userInput.value).trim();
+        if (!text) return;
+
+        if (els.welcomeView) {
+          els.welcomeView.style.display = 'none';
+        }
+
+        // 이전 추천 후속 질문 버튼 제거 (화면 깔끔하게 유지)
+        document.querySelectorAll('.followup-row').forEach(function (el) {
+          el.remove();
+        });
+
+        appendUserMessage(text);
+
+        if (typeof overrideText !== 'string') {
+          els.userInput.value = '';
+          handleInputResize();
+        }
+
+        const payload = {
+          message: text,
+          history: state.history.slice(),
+          topic: els.topicSelect.value,
+          style: els.styleSelect.value,
+          sessionId: state.sessionId
+        };
+
+        // 사용자 발화 기록 추가
+        state.history.push({ role: 'user', text: text });
+
+        setLoading(true);
+        const typingEl = appendTypingIndicator();
+        scrollToBottom();
+
+        if (IS_GAS_ENV) {
+          google.script.run
+            .withSuccessHandler(function (res) {
+              typingEl.remove();
+              setLoading(false);
+              if (res && res.ok && res.data) {
+                handleTutorSuccess(res.data);
+              } else {
+                const errMsg = (res && res.error) || '응답을 불러오지 못했습니다.';
+                handleTutorError(errMsg);
+              }
+            })
+            .withFailureHandler(function (err) {
+              typingEl.remove();
+              setLoading(false);
+              handleTutorError('서버와 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+              console.error(err);
+            })
+            .askSocrates(payload);
+        } else {
+          // Canvas 등 로컬 미리보기용 체험 응답
+          setTimeout(function () {
+            typingEl.remove();
+            setLoading(false);
+            handleTutorSuccess(buildMockSocraticReply(text, state.history.length));
+          }, 850);
+        }
+      }
+
+      function handleTutorSuccess(data) {
+        state.history.push({ role: 'model', text: data.reply });
+        appendBotMessage(data);
+        updateThinkingBoard(data);
+        scrollToBottom();
+      }
+
+      function handleTutorError(message) {
+        // 직전 실패한 user 턴 롤백
+        if (state.history.length > 0 && state.history[state.history.length - 1].role === 'user') {
+          state.history.pop();
+        }
+        appendBotMessage({
+          reply: '⚠️ ' + message,
+          stage: state.currentStage || 1,
+          stageLabel: '안내',
+          suggestedPrompts: []
+        });
+        scrollToBottom();
+      }
+
+      function appendUserMessage(text) {
+        const row = document.createElement('div');
+        row.className = 'msg-row user';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-content-wrap';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = formatRichText(text);
+
+        wrap.appendChild(bubble);
+        row.appendChild(wrap);
+        els.messagesInner.appendChild(row);
+        renderMathSafe(bubble);
+      }
+
+      function appendBotMessage(data) {
+        const row = document.createElement('div');
+        row.className = 'msg-row bot';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.innerHTML =
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4.3 3 5.5V17a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.5c1.5-1.2 3-3 3-5.5a6 6 0 0 0-6-6Z"/>' +
+          '<path d="M9.5 21h5"/></svg>';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-content-wrap';
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        const stageNum = Math.min(4, Math.max(1, Number(data.stage) || 1));
+        meta.innerHTML =
+          '<strong>소크라테스 튜터</strong>' +
+          '<span class="stage-pill s' + stageNum + '">' +
+          escapeHtml(stageNum + '단계 · ' + (data.stageLabel || '탐색')) +
+          '</span>';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = formatRichText(data.reply || '');
+
+        wrap.appendChild(meta);
+        wrap.appendChild(bubble);
+
+        if (Array.isArray(data.suggestedPrompts) && data.suggestedPrompts.length > 0) {
+          const fRow = document.createElement('div');
+          fRow.className = 'followup-row';
+          data.suggestedPrompts.forEach(function (promptText) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'followup-chip';
+            chip.textContent = promptText;
+            chip.addEventListener('click', function () {
+              sendMessage(promptText);
+            });
+            fRow.appendChild(chip);
+          });
+          wrap.appendChild(fRow);
+        }
+
+        row.appendChild(avatar);
+        row.appendChild(wrap);
+        els.messagesInner.appendChild(row);
+        renderMathSafe(bubble);
+      }
+
+      function appendTypingIndicator() {
+        const row = document.createElement('div');
+        row.className = 'msg-row bot';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.innerHTML =
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">' +
+          '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2 2"/></svg>';
+
+        const box = document.createElement('div');
+        box.className = 'typing-bubble';
+        box.innerHTML =
+          '<div class="dots"><span></span><span></span><span></span></div>' +
+          '<span>소크라테스가 역질문을 고르고 있어요...</span>';
+
+        row.appendChild(avatar);
+        row.appendChild(box);
+        els.messagesInner.appendChild(row);
+        return row;
+      }
+
+      function updateThinkingBoard(data) {
+        const stage = Math.min(4, Math.max(1, Number(data.stage) || 1));
+        state.currentStage = stage;
+        els.stageStatusText.textContent = stage + '단계 · ' + (data.stageLabel || '탐색');
+
+        els.stepsGrid.querySelectorAll('.step-item').forEach(function (item) {
+          const s = Number(item.getAttribute('data-step'));
+          item.classList.remove('active', 'done');
+          if (s < stage) item.classList.add('done');
+          if (s === stage) item.classList.add('active');
+        });
+
+        if (data.insightTitle || data.insightSummary) {
+          state.insights.push({
+            stage: stage,
+            stageLabel: data.stageLabel || '탐색',
+            title: data.insightTitle || '생각의 실마리',
+            summary: data.insightSummary || ''
+          });
+          renderInsights();
+        }
+      }
+
+      function renderInsights() {
+        els.insightCount.textContent = state.insights.length + '개';
+        els.copyNoteBtn.disabled = state.insights.length === 0;
+
+        if (state.insights.length > 0) {
+          els.boardBadge.style.display = 'inline-flex';
+          els.boardBadge.textContent = state.insights.length;
+        } else {
+          els.boardBadge.style.display = 'none';
+        }
+
+        if (state.insights.length === 0) {
+          els.insightsList.innerHTML =
+            '<div class="empty-board">대화를 시작하면 이곳에<br />핵심 단서와 사고의 확장 과정이<br />차곡차곡 정리됩니다.</div>';
+          return;
+        }
+
+        els.insightsList.innerHTML = '';
+        state.insights.forEach(function (item, idx) {
+          const card = document.createElement('div');
+          card.className = 'insight-card s' + item.stage;
+          card.innerHTML =
+            '<div class="insight-top">' +
+            '<span class="insight-title">' + escapeHtml((idx + 1) + '. ' + item.title) + '</span>' +
+            '<span class="stage-pill s' + item.stage + '">' + escapeHtml(item.stageLabel) + '</span>' +
+            '</div>' +
+            '<p class="insight-desc">' + escapeHtml(item.summary) + '</p>';
+          els.insightsList.appendChild(card);
+        });
+      }
+
+      function resetConversation() {
+        if (state.isLoading) return;
+        state.history = [];
+        state.insights = [];
+        state.currentStage = 0;
+
+        els.messagesInner.innerHTML = '';
+        if (els.welcomeView) {
+          els.welcomeView.style.display = 'block';
+          els.messagesInner.appendChild(els.welcomeView);
+        }
+
+        els.stageStatusText.textContent = '대기 중';
+        els.stepsGrid.querySelectorAll('.step-item').forEach(function (item) {
+          item.classList.remove('active', 'done');
+        });
+        renderInsights();
+        showToast('새로운 탐구를 시작할 준비가 되었습니다.');
+      }
+
+      function copyThinkingNotes() {
+        if (state.insights.length === 0) return;
+        const lines = [
+          '[소크라테스 튜터 - 나의 사고 확장 노트]',
+          '주제: ' + els.topicSelect.value,
+          ''
+        ];
+        state.insights.forEach(function (item, i) {
+          lines.push((i + 1) + '. [' + item.stageLabel + '] ' + item.title);
+          lines.push('   - ' + item.summary);
+        });
+        const fullText = lines.join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(fullText)
+            .then(function () { showToast('사고 과정 노트가 클립보드에 복사되었습니다.'); })
+            .catch(function () { fallbackCopy(fullText); });
+        } else {
+          fallbackCopy(fullText);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('사고 과정 노트가 복사되었습니다.');
+        } catch (e) {
+          showToast('복사에 실패했습니다. 직접 드래그해 복사해 주세요.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function () {
+          els.toast.classList.remove('show');
+        }, 2400);
+      }
+
+      function scrollToBottom() {
+        els.messagesScroll.scrollTop = els.messagesScroll.scrollHeight;
+      }
+
+      // 안전한 HTML 이스케이프 + 간결한 마크다운 변환
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatRichText(raw) {
+        const escaped = escapeHtml(raw);
+        const lines = escaped.split('\n');
+        let html = '';
+        let inList = false;
+
+        lines.forEach(function (line) {
+          const trimmed = line.trim();
+          const listMatch = trimmed.match(/^[-*•]\s+(.*)/);
+          if (listMatch) {
+            if (!inList) {
+              html += '<ul>';
+              inList = true;
+            }
+            html += '<li>' + formatInline(listMatch[1]) + '</li>';
+          } else {
+            if (inList) {
+              html += '</ul>';
+              inList = false;
+            }
+            if (trimmed === '') {
+              html += '<div style="height:6px;"></div>';
+            } else {
+              html += '<p>' + formatInline(line) + '</p>';
+            }
+          }
+        });
+
+        if (inList) html += '</ul>';
+        return html;
+      }
+
+      function formatInline(text) {
+        return text
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      }
+
+      function renderMathSafe(el) {
+        if (typeof renderMathInElement === 'function') {
+          try {
+            renderMathInElement(el, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              throwOnError: false
+            });
+          } catch (e) {}
+        }
+      }
+
+      // 로컬 미리보기 전용 소크라테스 체험 응답 (GAS 배포 시에는 실제 Gemini API가 응답)
+      function buildMockSocraticReply(userText, turnCount) {
+        const step = Math.min(4, Math.ceil(turnCount / 2));
+        const presets = {
+          1: {
+            stage: 1,
+            stageLabel: '문제 탐색',
+            reply:
+              '아주 좋은 출발점이에요! 바로 정답으로 건너뛰기 전에, 먼저 **핵심 전제**를 함께 짚어볼까요?\n\n' +
+              '방금 말씀하신 내용에서 **가장 당연하다고 생각한 부분**이나 **가장 헷갈리는 지점**은 무엇인가요?',
+            insightTitle: '질문의 핵심 파악',
+            insightSummary: '해답을 찾기 전, 문제 속 숨은 전제와 막힌 지점을 명확히 정의했습니다.',
+            suggestedPrompts: ['개념의 원리가 헷갈려요', '작은 힌트부터 듣고 싶어요']
+          },
+          2: {
+            stage: 2,
+            stageLabel: '단서 발견',
+            reply:
+              '좋아요, 핵심에 가까워지고 있어요! 여기서 작은 실마리를 하나 드려볼게요.\n\n' +
+              '복잡해 보이는 문제도 **가장 단순한 사례 하나**로 줄여 보면 규칙이 드러나곤 합니다. 만약 지금 상황을 아주 간단한 예시로 바꾼다면 어떤 일이 일어날까요?',
+            insightTitle: '단순화 전략 적용',
+            insightSummary: '복잡한 문제를 작은 예시로 나누어 숨겨진 규칙을 관찰해 보았습니다.',
+            suggestedPrompts: ['간단한 예시로 생각해 봤어요', '조금 더 힌트를 주세요']
+          },
+          3: {
+            stage: 3,
+            stageLabel: '논리 추론',
+            reply:
+              '스스로 아주 멋진 연결고리를 찾으셨네요! 👏\n\n' +
+              '그렇다면 한 걸음만 더 들어가 볼까요? 방금 세우신 생각이 **반대되는 상황에서도 여전히 성립할까요?** 혹시 예외가 있다면 무엇일까요?',
+            insightTitle: '가설 검증과 반례',
+            insightSummary: '스스로 도출한 논리에 예외 상황이 없는지 비판적으로 점검했습니다.',
+            suggestedPrompts: ['예외 상황도 있을 것 같아요', '지금까지 생각을 정리해 볼게요']
+          },
+          4: {
+            stage: 4,
+            stageLabel: '사고 확장',
+            reply:
+              '훌륭합니다! 스스로 원리를 발견하고 검증까지 해내셨어요.\n\n' +
+              '마지막으로 사고를 한 번 더 넓혀 볼까요? **이 원리를 우리 일상이나 전혀 다른 분야에 적용해 본다면** 어떤 재미있는 문제를 해결할 수 있을까요?',
+            insightTitle: '새로운 맥락으로 확장',
+            insightSummary: '이해한 핵심 원리를 실생활과 다른 영역으로 연결하며 사고를 확장했습니다.',
+            suggestedPrompts: ['새로운 주제로 탐구해 볼래요', '핵심 요약을 확인하고 싶어요']
+          }
+        };
+        return presets[step] || presets[4];
+      }
+    })();
+  </script>
+</body>
+</html>
